@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "BizPOS",
+    "slug": "bizpos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "bizpos",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.arfanazman.bizpos"
+    },
+    "android": {
+      "package": "com.arfanazman.bizpos",
+      "adaptiveIcon": {
+        "backgroundColor": "#4F46E5"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
