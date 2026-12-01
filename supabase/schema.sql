@@ -4,7 +4,7 @@
 -- ============================================================
 
 -- Businesses
-CREATE TABLE public.businesses (
+CREATE TABLE IF NOT EXISTS public.businesses (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -13,7 +13,7 @@ CREATE TABLE public.businesses (
 );
 
 -- Products
-CREATE TABLE public.products (
+CREATE TABLE IF NOT EXISTS public.products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -27,7 +27,7 @@ CREATE TABLE public.products (
 );
 
 -- Orders
-CREATE TABLE public.orders (
+CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
   cashier_id UUID NOT NULL REFERENCES auth.users(id),
@@ -43,7 +43,7 @@ CREATE TABLE public.orders (
 );
 
 -- Order Items (denormalized product_name for history integrity)
-CREATE TABLE public.order_items (
+CREATE TABLE IF NOT EXISTS public.order_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   product_id UUID NOT NULL REFERENCES public.products(id),
@@ -64,22 +64,29 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
 -- Businesses: owner only
+DROP POLICY IF EXISTS "owner_select" ON public.businesses;
+DROP POLICY IF EXISTS "owner_insert" ON public.businesses;
+DROP POLICY IF EXISTS "owner_update" ON public.businesses;
+DROP POLICY IF EXISTS "owner_delete" ON public.businesses;
 CREATE POLICY "owner_select" ON public.businesses FOR SELECT USING (owner_id = auth.uid());
 CREATE POLICY "owner_insert" ON public.businesses FOR INSERT WITH CHECK (owner_id = auth.uid());
 CREATE POLICY "owner_update" ON public.businesses FOR UPDATE USING (owner_id = auth.uid());
 CREATE POLICY "owner_delete" ON public.businesses FOR DELETE USING (owner_id = auth.uid());
 
 -- Products: business owner only
+DROP POLICY IF EXISTS "biz_owner_all" ON public.products;
 CREATE POLICY "biz_owner_all" ON public.products FOR ALL USING (
   business_id IN (SELECT id FROM public.businesses WHERE owner_id = auth.uid())
 );
 
 -- Orders: business owner only
+DROP POLICY IF EXISTS "biz_owner_all" ON public.orders;
 CREATE POLICY "biz_owner_all" ON public.orders FOR ALL USING (
   business_id IN (SELECT id FROM public.businesses WHERE owner_id = auth.uid())
 );
 
 -- Order items: via order → business → owner
+DROP POLICY IF EXISTS "biz_owner_all" ON public.order_items;
 CREATE POLICY "biz_owner_all" ON public.order_items FOR ALL USING (
   order_id IN (
     SELECT id FROM public.orders WHERE business_id IN (
@@ -92,7 +99,7 @@ CREATE POLICY "biz_owner_all" ON public.order_items FOR ALL USING (
 -- Indexes for performance
 -- ============================================================
 
-CREATE INDEX idx_products_business ON public.products(business_id);
-CREATE INDEX idx_orders_business ON public.orders(business_id);
-CREATE INDEX idx_orders_created ON public.orders(created_at DESC);
-CREATE INDEX idx_order_items_order ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_products_business ON public.products(business_id);
+CREATE INDEX IF NOT EXISTS idx_orders_business ON public.orders(business_id);
+CREATE INDEX IF NOT EXISTS idx_orders_created ON public.orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON public.order_items(order_id);
